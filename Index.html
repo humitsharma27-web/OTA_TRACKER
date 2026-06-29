@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OTA Task Tracker – Tisya Stays Goa</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#f4f6f8;color:#1a252f;font-size:14px}
+a{color:inherit}
+
+/* NAV */
+.nav{background:#1D4E6B;padding:0 24px;display:flex;align-items:center;height:52px;gap:0}
+.nav-title{color:#fff;font-size:15px;font-weight:700;margin-right:32px;letter-spacing:.3px}
+.nav-tab{color:rgba(255,255,255,.65);font-size:13px;padding:0 16px;height:52px;display:flex;align-items:center;cursor:pointer;border-bottom:3px solid transparent;transition:all .15s}
+.nav-tab.active{color:#fff;border-bottom-color:#5DCAA5}
+.nav-tab:hover{color:#fff}
+
+/* LAYOUT */
+.page{display:none;padding:20px 24px;max-width:1100px;margin:0 auto}
+.page.active{display:block}
+
+/* SUMMARY CARDS */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:20px}
+.card{background:#fff;border-radius:8px;padding:14px 16px;border:0.5px solid #dde3e8}
+.card-val{font-size:26px;font-weight:700;line-height:1}
+.card-lbl{font-size:12px;color:#7f8c8d;margin-top:4px}
+.card.green .card-val{color:#1E8449}
+.card.red .card-val{color:#C0392B}
+.card.amber .card-val{color:#784212}
+.card.blue .card-val{color:#185FA5}
+
+/* DATE BAR */
+.datebar{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.datebar label{font-size:13px;color:#555;font-weight:600}
+.datebar input[type=date]{padding:6px 10px;border:0.5px solid #c5cdd4;border-radius:6px;font-size:13px;background:#fff}
+.datebar .today-btn{padding:6px 14px;border:0.5px solid #1D4E6B;color:#1D4E6B;background:#fff;border-radius:6px;font-size:12px;cursor:pointer;font-weight:600}
+.datebar .today-btn:hover{background:#EBF5FB}
+
+/* SECTION HEADER */
+.sec-hdr{font-size:11px;font-weight:700;color:#1D4E6B;text-transform:uppercase;letter-spacing:.08em;margin:20px 0 8px;padding-bottom:4px;border-bottom:1.5px solid #d0dde8}
+
+/* TASK TABLE */
+.task-table{width:100%;border-collapse:collapse;background:#fff;border-radius:8px;overflow:hidden;border:0.5px solid #dde3e8}
+.task-table th{background:#EBF5FB;font-size:12px;font-weight:700;color:#1D4E6B;padding:9px 12px;text-align:left;border-bottom:1px solid #d0dde8}
+.task-table td{padding:8px 12px;border-bottom:0.5px solid #eef1f4;vertical-align:middle}
+.task-table tr:last-child td{border-bottom:none}
+.task-table tr.done-row{background:#f0faf5}
+.task-table tr.done-row .task-name{color:#aaa;text-decoration:line-through}
+.task-name{font-size:13px;color:#1a252f}
+.priority-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;vertical-align:middle}
+.dot-high{background:#E24B4A}
+.dot-normal{background:#888780}
+select.status-sel{padding:4px 8px;border:0.5px solid #c5cdd4;border-radius:5px;font-size:12px;background:#fff;cursor:pointer;width:110px}
+select.status-sel.done{background:#E8F8F0;color:#1E8449;border-color:#97C459}
+select.status-sel.pending{background:#fff;color:#555}
+select.status-sel.escalated{background:#FAEEDA;color:#784212;border-color:#EF9F27}
+textarea.remark{width:100%;border:0.5px solid #dde3e8;border-radius:5px;font-size:12px;padding:5px 8px;resize:none;background:#fff;font-family:Arial,sans-serif;min-height:34px;color:#1a252f}
+textarea.remark:focus{outline:none;border-color:#1D4E6B}
+.save-btn{padding:5px 14px;background:#1D4E6B;color:#fff;border:none;border-radius:5px;font-size:12px;cursor:pointer;font-weight:600;white-space:nowrap}
+.save-btn:hover{background:#2D7D9A}
+.save-toast{display:none;font-size:11px;color:#1E8449;font-weight:600;margin-left:8px}
+
+/* WEEKLY SCORECARD */
+.week-filters{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+.week-filters label{font-size:13px;color:#555;font-weight:600}
+.week-btn{padding:5px 14px;border:0.5px solid #c5cdd4;border-radius:6px;font-size:12px;cursor:pointer;background:#fff;color:#444}
+.week-btn.active{background:#1D4E6B;color:#fff;border-color:#1D4E6B}
+.score-table{width:100%;border-collapse:collapse;background:#fff;border-radius:8px;overflow:hidden;border:0.5px solid #dde3e8;table-layout:fixed}
+.score-table th{background:#EBF5FB;font-size:12px;font-weight:700;color:#1D4E6B;padding:9px 12px;text-align:left;border-bottom:1px solid #d0dde8}
+.score-table td{padding:8px 12px;border-bottom:0.5px solid #eef1f4;vertical-align:top;word-wrap:break-word;overflow-wrap:break-word}
+.score-table tr:last-child td{border-bottom:none}
+.badge{display:inline-block;padding:2px 9px;border-radius:10px;font-size:11px;font-weight:700}
+.badge-done{background:#E1F5EE;color:#0F6E56}
+.badge-pending{background:#FCEBEB;color:#A32D2D}
+.badge-escalated{background:#FAEEDA;color:#854F0B}
+.no-data{text-align:center;padding:40px;color:#aaa;font-size:13px}
+.day-chip{display:inline-block;background:#EBF5FB;color:#185FA5;font-size:11px;font-weight:700;padding:2px 8px;border-radius:4px;margin-bottom:3px}
+.pct-bar{height:5px;border-radius:3px;background:#e8edf1;margin-top:4px;overflow:hidden;width:80px}
+.pct-fill{height:100%;border-radius:3px;background:#1D9E75}
+.pct-fill.mid{background:#EF9F27}
+.pct-fill.low{background:#E24B4A}
+.clear-btn{padding:5px 14px;border:0.5px solid #C0392B;color:#C0392B;background:#fff;border-radius:6px;font-size:12px;cursor:pointer;font-weight:600}
+.clear-btn:hover{background:#FCEBEB}
+</style>
+</head>
+<body>
+
+<div class="nav">
+  <span class="nav-title">Tisya Stays — OTA Tracker</span>
+  <div class="nav-tab active" onclick="showPage('daily')">Daily Tasks</div>
+  <div class="nav-tab" onclick="showPage('scorecard')">Weekly Scorecard</div>
+  <div class="nav-tab" onclick="showPage('manage')">Manage Tasks</div>
+</div>
+
+<!-- ═══════════════════════════════ DAILY PAGE ═══════════════════════════════ -->
+<div class="page active" id="page-daily">
+
+  <div class="datebar" style="margin-top:16px">
+    <label>Date:</label>
+    <input type="date" id="daily-date" onchange="loadDay()">
+    <button class="today-btn" onclick="setToday()">Today</button>
+    <button class="save-btn" onclick="saveDay()">Save all</button>
+    <span class="save-toast" id="save-toast">Saved!</span>
+  </div>
+
+  <div class="cards" id="daily-cards"></div>
+
+  <div class="sec-hdr">Must-do first — complete before 11 AM</div>
+  <table class="task-table">
+    <thead><tr>
+      <th style="width:42%">Task</th>
+      <th style="width:13%">Status</th>
+      <th>Remarks</th>
+      <th style="width:70px"></th>
+    </tr></thead>
+    <tbody id="tbody-high"></tbody>
+  </table>
+
+  <div class="sec-hdr">Regular daily tasks</div>
+  <table class="task-table">
+    <thead><tr>
+      <th style="width:42%">Task</th>
+      <th style="width:13%">Status</th>
+      <th>Remarks</th>
+      <th style="width:70px"></th>
+    </tr></thead>
+    <tbody id="tbody-normal"></tbody>
+  </table>
+
+</div>
+
+<!-- ════════════════════════════ SCORECARD PAGE ════════════════════════════ -->
+<div class="page" id="page-scorecard">
+
+  <div style="margin-top:16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px">
+    <div class="week-filters">
+      <label>Show:</label>
+      <button class="week-btn active" onclick="filterScore('all',this)">All days</button>
+      <button class="week-btn" onclick="filterScore('week',this)">This week</button>
+      <button class="week-btn" onclick="filterScore('pending',this)">Pending only</button>
+    </div>
+    <button class="clear-btn" onclick="clearAll()">Clear all data</button>
+  </div>
+
+  <div class="cards" id="score-cards"></div>
+
+  <table class="score-table" id="score-table">
+    <thead><tr>
+      <th style="width:90px">Date</th>
+      <th style="width:42%">Task</th>
+      <th style="width:90px">Status</th>
+      <th>Remarks</th>
+    </tr></thead>
+    <tbody id="score-tbody"></tbody>
+  </table>
+  <div class="no-data" id="score-empty" style="display:none">No records yet. Start filling daily tasks.</div>
+</div>
+
+<!-- ═══════════════════════════ MANAGE TASKS PAGE ════════════════════════════ -->
+<div class="page" id="page-manage">
+
+  <div style="margin-top:16px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+    <div>
+      <div style="font-size:15px;font-weight:700;color:#1D4E6B">Task list editor</div>
+      <div style="font-size:12px;color:#7f8c8d;margin-top:2px">Add, edit, or remove tasks. Changes apply to the daily checklist immediately.</div>
+    </div>
+    <button class="save-btn" onclick="resetTasks()" style="background:#7f8c8d">Reset to defaults</button>
+  </div>
+
+  <!-- HIGH PRIORITY SECTION -->
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+    <div class="sec-hdr" style="margin:0;border:none">Must-do first (before 11 AM)</div>
+    <button class="save-btn" onclick="addTask('high')" style="font-size:12px;padding:5px 14px">+ Add task</button>
+  </div>
+  <table class="task-table" style="margin-bottom:20px">
+    <thead><tr>
+      <th style="width:50px;text-align:center">#</th>
+      <th>Task name</th>
+      <th style="width:110px;text-align:center">Actions</th>
+    </tr></thead>
+    <tbody id="manage-high"></tbody>
+  </table>
+
+  <!-- NORMAL SECTION -->
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+    <div class="sec-hdr" style="margin:0;border:none">Regular daily tasks</div>
+    <button class="save-btn" onclick="addTask('normal')" style="font-size:12px;padding:5px 14px">+ Add task</button>
+  </div>
+  <table class="task-table">
+    <thead><tr>
+      <th style="width:50px;text-align:center">#</th>
+      <th>Task name</th>
+      <th style="width:110px;text-align:center">Actions</th>
+    </tr></thead>
+    <tbody id="manage-normal"></tbody>
+  </table>
+
+</div>
+
+<script>
+const DEFAULT_TASKS = {
+  high: [
+    {id:'h1', name:'Check new bookings & update PMS'},
+    {id:'h2', name:'Check cancellations — relist / reprice if needed'},
+    {id:'h3', name:'Verify inventory sync in Rental United (zero mismatches)'},
+    {id:'h4', name:'Review PriceLabs updates & approve / adjust pricing'},
+    {id:'h5', name:'Monitor & resolve overbooking alerts'},
+  ],
+  normal: [
+    {id:'n1', name:'Respond to OTA notifications & guest messages'},
+    {id:'n2', name:'Check listing suspension or quality alerts'},
+    {id:'n3', name:'Monitor & respond to new guest reviews'},
+    {id:'n4', name:'Check payment & payout alerts'},
+    {id:'n5', name:'Coordinate with Operations on urgent issues'},
+    {id:'n6', name:'Competitor check: scan top 10 comp ADR & availability'},
+  ]
+};
+
+const TASK_KEY = 'ota_tasklist_v1';
+function loadTasks(){ try{ return JSON.parse(localStorage.getItem(TASK_KEY))||null; }catch(e){ return null; } }
+function saveTasks(){ localStorage.setItem(TASK_KEY, JSON.stringify(TASKS)); }
+let TASKS = loadTasks() || JSON.parse(JSON.stringify(DEFAULT_TASKS));
+
+const KEY = 'ota_tracker_v1';
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){ return {}; } }
+function save(d){ localStorage.setItem(KEY, JSON.stringify(d)); }
+
+let data = load();
+let currentFilter = 'all';
+
+function fmt(d){ return d.toISOString().split('T')[0]; }
+function today(){ return fmt(new Date()); }
+
+function setToday(){
+  document.getElementById('daily-date').value = today();
+  loadDay();
+}
+
+function loadDay(){
+  const dt = document.getElementById('daily-date').value;
+  if(!dt) return;
+  const day = data[dt] || {};
+  renderDayTable('tbody-high', TASKS.high, day, 'high');
+  renderDayTable('tbody-normal', TASKS.normal, day, 'normal');
+  renderDailyCards(dt);
+}
+
+function renderDayTable(tbodyId, tasks, day, grp){
+  const tb = document.getElementById(tbodyId);
+  tb.innerHTML = '';
+  tasks.forEach(t => {
+    const rec = day[t.id] || {status:'Pending', remark:''};
+    const isDone = rec.status === 'Done';
+    const tr = document.createElement('tr');
+    tr.className = isDone ? 'done-row' : '';
+    tr.innerHTML = `
+      <td><span class="priority-dot ${grp==='high'?'dot-high':'dot-normal'}"></span><span class="task-name">${t.name}</span></td>
+      <td>
+        <select class="status-sel ${rec.status==='Done'?'done':rec.status==='Escalated'?'escalated':'pending'}" 
+          onchange="onStatusChange(this,'${t.id}','${fmt(new Date(document.getElementById('daily-date').value+'T12:00:00'))}')" id="sel_${t.id}">
+          <option${rec.status==='Pending'?' selected':''}>Pending</option>
+          <option${rec.status==='Done'?' selected':''}>Done</option>
+          <option${rec.status==='Escalated'?' selected':''}>Escalated</option>
+        </select>
+      </td>
+      <td><textarea class="remark" id="rem_${t.id}" rows="1">${rec.remark||''}</textarea></td>
+      <td><button class="save-btn" onclick="saveTask('${t.id}')">Save</button></td>
+    `;
+    tb.appendChild(tr);
+  });
+}
+
+function onStatusChange(sel, tid, dt){
+  sel.className = 'status-sel ' + (sel.value==='Done'?'done':sel.value==='Escalated'?'escalated':'pending');
+  const row = sel.closest('tr');
+  row.className = sel.value==='Done' ? 'done-row' : '';
+  const nameEl = row.querySelector('.task-name');
+  if(sel.value==='Done') nameEl.style.cssText='color:#aaa;text-decoration:line-through';
+  else nameEl.style.cssText='';
+}
+
+function saveTask(tid){
+  const dt = document.getElementById('daily-date').value;
+  if(!dt){ alert('Pick a date first'); return; }
+  if(!data[dt]) data[dt]={};
+  data[dt][tid] = {
+    status: document.getElementById('sel_'+tid).value,
+    remark: document.getElementById('rem_'+tid).value.trim(),
+    saved: new Date().toISOString()
+  };
+  save(data);
+  renderDailyCards(dt);
+  const toast = document.getElementById('save-toast');
+  toast.style.display='inline';
+  setTimeout(()=>toast.style.display='none', 1500);
+}
+
+function saveDay(){
+  const dt = document.getElementById('daily-date').value;
+  if(!dt){ alert('Pick a date first'); return; }
+  const allTasks = [...TASKS.high, ...TASKS.normal];
+  allTasks.forEach(t => saveTask(t.id));
+  renderDailyCards(dt);
+}
+
+function renderDailyCards(dt){
+  const day = data[dt] || {};
+  const all = [...TASKS.high, ...TASKS.normal];
+  const done = all.filter(t => day[t.id] && day[t.id].status==='Done').length;
+  const esc = all.filter(t => day[t.id] && day[t.id].status==='Escalated').length;
+  const pend = all.length - done - esc;
+  const pct = Math.round(done/all.length*100);
+  document.getElementById('daily-cards').innerHTML = `
+    <div class="card blue"><div class="card-val">${all.length}</div><div class="card-lbl">Total tasks</div></div>
+    <div class="card green"><div class="card-val">${done}</div><div class="card-lbl">Done</div></div>
+    <div class="card red"><div class="card-val">${pend}</div><div class="card-lbl">Pending</div></div>
+    <div class="card amber"><div class="card-val">${esc}</div><div class="card-lbl">Escalated</div></div>
+    <div class="card blue"><div class="card-val">${pct}%</div><div class="card-lbl">Completion</div></div>
+  `;
+}
+
+function filterScore(mode, btn){
+  currentFilter = mode;
+  document.querySelectorAll('.week-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderScorecard();
+}
+
+function getWeekStart(){
+  const d = new Date(); const day = d.getDay();
+  const diff = d.getDate() - day + (day===0?-6:1);
+  return fmt(new Date(d.setDate(diff)));
+}
+
+function renderScorecard(){
+  const tb = document.getElementById('score-tbody');
+  const empty = document.getElementById('score-empty');
+  tb.innerHTML = '';
+
+  let rows = [];
+  Object.keys(data).sort().reverse().forEach(dt => {
+    const day = data[dt];
+    [...TASKS.high, ...TASKS.normal].forEach(t => {
+      const rec = day[t.id];
+      if(!rec) return;
+      if(currentFilter==='pending' && rec.status !== 'Pending') return;
+      if(currentFilter==='week' && dt < getWeekStart()) return;
+      rows.push({dt, task:t.name, status:rec.status, remark:rec.remark||''});
+    });
+  });
+
+  if(rows.length===0){
+    empty.style.display='block';
+    document.getElementById('score-table').style.display='none';
+    renderScoreCards([]);
+    return;
+  }
+  empty.style.display='none';
+  document.getElementById('score-table').style.display='table';
+
+  rows.forEach(r => {
+    const tr = document.createElement('tr');
+    const d = new Date(r.dt+'T12:00:00');
+    const dayName = d.toLocaleDateString('en-IN',{weekday:'short'});
+    const dateStr = d.toLocaleDateString('en-IN',{day:'2-digit',month:'short'});
+    const cls = r.status==='Done'?'badge-done':r.status==='Escalated'?'badge-escalated':'badge-pending';
+    tr.innerHTML = `
+      <td><div class="day-chip">${dayName}</div><div style="font-size:12px;color:#555;margin-top:2px">${dateStr}</div></td>
+      <td style="font-size:13px">${r.task}</td>
+      <td><span class="badge ${cls}">${r.status}</span></td>
+      <td style="font-size:12px;color:#555">${r.remark||'—'}</td>
+    `;
+    tb.appendChild(tr);
+  });
+  renderScoreCards(rows);
+}
+
+function renderScoreCards(rows){
+  const allT = [...TASKS.high,...TASKS.normal].length;
+  const dates = [...new Set(rows.map(r=>r.dt))];
+  const totalEntries = rows.length;
+  const done = rows.filter(r=>r.status==='Done').length;
+  const pending = rows.filter(r=>r.status==='Pending').length;
+  const esc = rows.filter(r=>r.status==='Escalated').length;
+  const pct = totalEntries ? Math.round(done/totalEntries*100) : 0;
+  document.getElementById('score-cards').innerHTML = `
+    <div class="card blue"><div class="card-val">${dates.length}</div><div class="card-lbl">Days logged</div></div>
+    <div class="card green"><div class="card-val">${done}</div><div class="card-lbl">Tasks done</div></div>
+    <div class="card red"><div class="card-val">${pending}</div><div class="card-lbl">Pending</div></div>
+    <div class="card amber"><div class="card-val">${esc}</div><div class="card-lbl">Escalated</div></div>
+    <div class="card blue"><div class="card-val">${pct}%</div><div class="card-lbl">Overall completion</div></div>
+  `;
+}
+
+function clearAll(){
+  if(!confirm('This will permanently delete all saved task data. Are you sure?')) return;
+  localStorage.removeItem(KEY);
+  data = {};
+  renderScorecard();
+  loadDay();
+}
+
+function renderManage(){
+  ['high','normal'].forEach(grp => {
+    const tb = document.getElementById('manage-'+grp);
+    tb.innerHTML = '';
+    TASKS[grp].forEach((t,i) => {
+      const tr = document.createElement('tr');
+      tr.id = 'mrow_'+t.id;
+      tr.innerHTML = `
+        <td style="text-align:center;font-size:12px;color:#aaa">${i+1}</td>
+        <td id="mcell_${t.id}" style="font-size:13px">${t.name}</td>
+        <td style="text-align:center;white-space:nowrap">
+          <button onclick="editTask('${t.id}','${grp}')" style="padding:4px 10px;border:0.5px solid #1D4E6B;color:#1D4E6B;background:#fff;border-radius:5px;font-size:11px;cursor:pointer;font-weight:600;margin-right:4px">Edit</button>
+          <button onclick="deleteTask('${t.id}','${grp}')" style="padding:4px 10px;border:0.5px solid #C0392B;color:#C0392B;background:#fff;border-radius:5px;font-size:11px;cursor:pointer;font-weight:600">Del</button>
+        </td>`;
+      tb.appendChild(tr);
+    });
+  });
+}
+
+function editTask(id, grp){
+  const t = TASKS[grp].find(x=>x.id===id);
+  if(!t) return;
+  const cell = document.getElementById('mcell_'+id);
+  const orig = t.name;
+  cell.innerHTML = `<input type="text" id="einput_${id}" value="${orig.replace(/"/g,'&quot;')}" style="width:100%;padding:5px 8px;border:0.5px solid #1D4E6B;border-radius:5px;font-size:13px;font-family:Arial,sans-serif">`;
+  const row = document.getElementById('mrow_'+id);
+  const btns = row.querySelector('td:last-child');
+  btns.innerHTML = `
+    <button onclick="saveEdit('${id}','${grp}')" style="padding:4px 10px;background:#1D4E6B;color:#fff;border:none;border-radius:5px;font-size:11px;cursor:pointer;font-weight:600;margin-right:4px">Save</button>
+    <button onclick="cancelEdit('${id}','${grp}','${orig.replace(/'/g,"&#39;")}'')" style="padding:4px 10px;border:0.5px solid #aaa;color:#555;background:#fff;border-radius:5px;font-size:11px;cursor:pointer">Cancel</button>`;
+  document.getElementById('einput_'+id).focus();
+}
+
+function saveEdit(id, grp){
+  const val = document.getElementById('einput_'+id).value.trim();
+  if(!val){ alert('Task name cannot be empty'); return; }
+  const t = TASKS[grp].find(x=>x.id===id);
+  t.name = val;
+  saveTasks();
+  renderManage();
+  loadDay();
+}
+
+function cancelEdit(id, grp){
+  renderManage();
+}
+
+function deleteTask(id, grp){
+  if(!confirm('Delete this task? It will be removed from the daily checklist.')) return;
+  TASKS[grp] = TASKS[grp].filter(x=>x.id!==id);
+  saveTasks();
+  renderManage();
+  loadDay();
+}
+
+function addTask(grp){
+  const name = prompt('Enter new task name:');
+  if(!name || !name.trim()) return;
+  const ts = Date.now();
+  TASKS[grp].push({id: grp[0]+ts, name: name.trim()});
+  saveTasks();
+  renderManage();
+  loadDay();
+}
+
+function resetTasks(){
+  if(!confirm('Reset to default task list? Any custom tasks will be lost.')) return;
+  TASKS = JSON.parse(JSON.stringify(DEFAULT_TASKS));
+  saveTasks();
+  renderManage();
+  loadDay();
+}
+
+
+function showPage(p){
+  document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(el=>el.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  event.target.classList.add('active');
+  if(p==='scorecard') renderScorecard();
+  if(p==='manage') renderManage();
+}
+
+// Init
+setToday();
+renderScorecard();
+renderManage();
+</script>
+</body>
+</html>
